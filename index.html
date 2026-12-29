@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="auto">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Cadence — Habitudes, Pomodoro &amp; Calendrier</title>
+  <meta name="description" content="Suivez vos habitudes quotidiennes, lancez des séances Pomodoro, analysez vos graphiques et organisez vos journées dans un calendrier hors ligne installable sur téléphone et ordinateur." />
+
+  <!-- PWA & Mobile Install Metadata -->
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <meta name="theme-color" content="#0f766e" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0b1120" media="(prefers-color-scheme: dark)" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Cadence" />
+
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M12 7v5l3 2"></path>
+            </svg>
+          </div>
+          <div style="min-width: 0;">
+            <h1 class="brand-title">Cadence</h1>
+            <div class="brand-subtitle">
+              <span id="header-date" class="capitalize truncate"></span>
+              <span aria-hidden="true">·</span>
+              <span id="sync-status-dot" class="status-dot">Mémoire locale active</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button type="button" id="btn-install-app" class="btn btn-secondary" hidden aria-label="Installer Cadence sur cet appareil">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span class="hidden-mobile">Installer</span>
+          </button>
+          <button type="button" id="btn-quick-habit" class="btn btn-primary" aria-label="Ajouter une nouvelle habitude">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14"></path>
+            </svg>
+            <span class="hidden-mobile">Habitude</span>
+          </button>
+          <button type="button" id="btn-open-settings" class="btn btn-secondary" aria-label="Ouvrir les réglages et sauvegardes">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.51 1H21a2 2 0 1 1 0 4h-.09c-.6 0-1.15.39-1.51 1Z"></path>
+            </svg>
+            <span class="hidden-mobile">Réglages</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Running timer compact bar -->
+      <div id="mini-timer-bar" class="mini-timer" hidden>
+        <div class="mini-timer-left">
+          <span class="mini-dot" aria-hidden="true"></span>
+          <span id="mini-timer-phase" style="font-weight: 500;" class="truncate">Concentration</span>
+          <span id="mini-timer-clock" class="mini-clock tabular-nums">25:00</span>
+          <span id="mini-timer-habit" class="muted truncate hidden-mobile"></span>
+        </div>
+        <div class="row-wrap">
+          <button type="button" id="mini-timer-toggle" class="btn btn-secondary btn-sm">Pause</button>
+          <button type="button" id="mini-timer-open" class="btn btn-ghost btn-sm">Ouvrir</button>
+        </div>
+      </div>
+
+      <!-- KPI Strip -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Habitudes aujourd’hui</div>
+          <div class="kpi-row">
+            <span id="kpi-habits-today" class="kpi-value tabular-nums">0/0</span>
+            <span id="kpi-habits-pct" class="kpi-meta tabular-nums" style="color: var(--chart-1);">0%</span>
+          </div>
+          <div class="bar-track">
+            <div id="kpi-habits-bar" class="bar-fill" style="width: 0%; background: var(--chart-1);"></div>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-label">Pomodoros du jour</div>
+          <div class="kpi-row">
+            <span id="kpi-pomo-today" class="kpi-value tabular-nums">0</span>
+            <span id="kpi-pomo-mins" class="kpi-meta muted tabular-nums">0 min</span>
+          </div>
+          <div id="kpi-pomo-week" class="kpi-foot truncate">0 cette semaine</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-label">Meilleure série</div>
+          <div class="kpi-row">
+            <span id="kpi-streak" class="kpi-value tabular-nums">0 j</span>
+            <span class="kpi-meta" style="color: var(--chart-3);">Active</span>
+          </div>
+          <div id="kpi-streak-habit" class="kpi-foot truncate">—</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-label">Tâches du jour</div>
+          <div class="kpi-row">
+            <span id="kpi-events-today" class="kpi-value tabular-nums">0/0</span>
+            <span id="kpi-events-hint" class="kpi-meta muted tabular-nums">À jour</span>
+          </div>
+          <div id="kpi-events-next" class="kpi-foot truncate">Rien de prévu</div>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="tablist-wrap">
+        <div role="tablist" aria-label="Sections de Cadence" class="tablist">
+          <button type="button" role="tab" id="tab-overview" aria-selected="true" data-tab="overview" class="tab-btn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            </svg>
+            Aperçu
+          </button>
+          <button type="button" role="tab" id="tab-habits" aria-selected="false" data-tab="habits" class="tab-btn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 11l3 3L22 4"></path>
+              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+            </svg>
+            Habitudes
+          </button>
+          <button type="button" role="tab" id="tab-pomodoro" aria-selected="false" data-tab="pomodoro" class="tab-btn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="13" r="8"></circle>
+              <path d="M12 9v4l2.5 1.5"></path>
+              <path d="M9 2h6"></path>
+            </svg>
+            Pomodoro
+          </button>
+          <button type="button" role="tab" id="tab-charts" aria-selected="false" data-tab="charts" class="tab-btn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 3v18h18"></path>
+              <path d="M7 16v-5"></path>
+              <path d="M12 16V8"></path>
+              <path d="M17 16v-3"></path>
+            </svg>
+            Graphiques
+          </button>
+          <button type="button" role="tab" id="tab-calendar" aria-selected="false" data-tab="calendar" class="tab-btn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+              <path d="M16 2v4M8 2v4M3 10h18"></path>
+            </svg>
+            Calendrier
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Panels -->
+    <main>
+      <!-- 1. APERÇU -->
+      <section role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" tabindex="0">
+        <div class="stack-lg">
+          <div class="grid-12">
+            <div class="card col-7">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Habitudes du jour</h2>
+                  <p class="card-desc">Cochez vos rituels quotidiens — sauvegardés automatiquement.</p>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm" data-goto-tab="habits">Tout gérer →</button>
+              </div>
+              <div id="overview-habits-list" class="list-divided"></div>
+            </div>
+
+            <div class="card col-5 stack-md">
+              <div class="row-between">
+                <div>
+                  <h2 class="card-title">Minuteur Pomodoro</h2>
+                  <p class="card-desc" id="overview-pomo-subtitle">Concentration</p>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm" data-goto-tab="pomodoro">Studio →</button>
+              </div>
+
+              <div class="progress-ring-wrapper">
+                <progress id="overview-ring" class="progress-ring is-compact" value="0" max="100" aria-label="Progression du minuteur Pomodoro"></progress>
+                <div class="progress-ring-content" aria-hidden="true">
+                  <span id="overview-pomo-phase" class="pomo-phase-label">Focus</span>
+                  <span id="overview-pomo-clock" class="pomo-clock is-compact tabular-nums">25:00</span>
+                </div>
+              </div>
+
+              <div class="stack-sm">
+                <label for="overview-pomo-habit" class="sr-only">Habitude associée</label>
+                <select id="overview-pomo-habit" class="input-field"></select>
+                <div class="row-between">
+                  <button type="button" id="overview-pomo-start" class="btn btn-primary" style="flex: 1;">Démarrer</button>
+                  <button type="button" id="overview-pomo-reset" class="btn btn-secondary">Réinit.</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header no-border">
+              <div>
+                <h2 class="card-title">Habitudes &amp; Pomodoros — 7 derniers jours</h2>
+                <p class="card-desc">Barres : habitudes complétées · Courbe : séances Pomodoro</p>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" data-goto-tab="charts">Analyses complètes →</button>
+            </div>
+            <div id="overview-chart-container" class="chart-wrap"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Organisation du jour</h2>
+                <p class="card-desc">Tâches et rendez-vous planifiés pour aujourd’hui.</p>
+              </div>
+              <div class="row-wrap">
+                <button type="button" id="btn-overview-add-event" class="btn btn-secondary btn-sm">+ Tâche</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-goto-tab="calendar">Calendrier →</button>
+              </div>
+            </div>
+            <div id="overview-events-list" class="list-divided"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. HABITUDES -->
+      <section role="tabpanel" id="panel-habits" aria-labelledby="tab-habits" hidden="until-found">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Suivi des habitudes</h2>
+              <p class="card-desc">Cochez et consultez vos 7 derniers jours directement dans la grille.</p>
+            </div>
+            <button type="button" id="btn-habits-add" class="btn btn-primary">+ Nouvelle habitude</button>
+          </div>
+
+          <div class="filters-row">
+            <div id="habits-category-filters" class="filters-scroll"></div>
+            <span id="habits-summary-label" class="text-xs muted tabular-nums"></span>
+          </div>
+
+          <div class="table-scroll">
+            <table class="habits-table">
+              <thead>
+                <tr id="habits-matrix-head"></tr>
+              </thead>
+              <tbody id="habits-matrix-body"></tbody>
+            </table>
+          </div>
+          <div id="habits-empty-state" class="empty-state" hidden>
+            Aucune habitude dans cette catégorie. Créez votre première habitude pour commencer le suivi.
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. POMODORO -->
+      <section role="tabpanel" id="panel-pomodoro" aria-labelledby="tab-pomodoro" hidden="until-found">
+        <div class="stack-lg">
+          <div class="grid-12">
+            <div class="card col-7 pomo-studio">
+              <div class="row-wrap" role="group" aria-label="Mode du minuteur" style="justify-content: center;">
+                <button type="button" class="pill-btn" data-pomo-mode="focus" aria-pressed="true">Concentration</button>
+                <button type="button" class="pill-btn" data-pomo-mode="short" aria-pressed="false">Pause courte</button>
+                <button type="button" class="pill-btn" data-pomo-mode="long" aria-pressed="false">Pause longue</button>
+              </div>
+
+              <div class="progress-ring-wrapper">
+                <progress id="studio-ring" class="progress-ring" value="0" max="100" aria-label="Minuteur Pomodoro"></progress>
+                <div class="progress-ring-content" aria-hidden="true">
+                  <span id="studio-pomo-phase" class="pomo-phase-label">Concentration</span>
+                  <span id="studio-pomo-clock" class="pomo-clock tabular-nums">25:00</span>
+                  <span id="studio-pomo-cycle-label" class="text-xs muted" style="margin-top: 4px;">Cycle 1 sur 4</span>
+                </div>
+              </div>
+
+              <div id="studio-cycle-dots" class="cycle-dots" aria-label="Progression du cycle"></div>
+
+              <div class="studio-form">
+                <div>
+                  <label for="studio-pomo-habit" class="field-label">Habitude associée (optionnel)</label>
+                  <select id="studio-pomo-habit" class="input-field"></select>
+                </div>
+                <div>
+                  <label for="studio-pomo-note" class="field-label">Intention de la séance</label>
+                  <input id="studio-pomo-note" type="text" class="input-field" maxlength="80" placeholder="Ex. Terminer le chapitre 3, réviser…" />
+                </div>
+              </div>
+
+              <div class="row-wrap" style="justify-content: center;">
+                <button type="button" id="studio-pomo-start" class="btn btn-primary btn-lg">Démarrer</button>
+                <button type="button" id="studio-pomo-reset" class="btn btn-secondary">Réinitialiser</button>
+                <button type="button" id="studio-pomo-skip" class="btn btn-ghost">Passer</button>
+              </div>
+              <p class="text-xs muted" style="text-align: center;">
+                Si vous fermez l’onglet pendant une séance, elle reprend automatiquement ou s’enregistre à l’échéance.
+              </p>
+            </div>
+
+            <div class="card col-5 stack-md">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Séances d’aujourd’hui</h2>
+                  <p id="studio-log-summary" class="card-desc tabular-nums">0 séance · 0 min</p>
+                </div>
+                <button type="button" id="btn-manual-pomo" class="btn btn-secondary btn-sm">+ Enregistrer</button>
+              </div>
+
+              <div id="studio-sessions-list" class="list-divided"></div>
+
+              <div class="row-between divider-top text-xs muted">
+                <label class="row-center" style="cursor: pointer; gap: 0.45rem;">
+                  <input type="checkbox" id="studio-sound-toggle" />
+                  <span>Carillon en fin de séance</span>
+                </label>
+                <button type="button" id="btn-pomo-durations" class="btn btn-ghost btn-sm">Durées</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Full Past Sessions History -->
+          <div class="card stack-md">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Historique de toutes les séances</h2>
+                <p id="history-summary" class="card-desc tabular-nums">0 séance enregistrée</p>
+              </div>
+              <div class="row-wrap">
+                <label for="history-habit-filter" class="sr-only">Filtrer par habitude</label>
+                <select id="history-habit-filter" class="input-field" style="width: auto; min-width: 150px;"></select>
+                <label for="history-search" class="sr-only">Rechercher une séance</label>
+                <input id="history-search" type="search" class="input-field" style="width: auto; min-width: 165px;" placeholder="Rechercher une note…" />
+              </div>
+            </div>
+            <div id="history-sessions-list"></div>
+            <div style="text-align: center;" id="history-more-wrap" hidden>
+              <button type="button" id="btn-history-more" class="btn btn-secondary btn-sm">Afficher plus de séances</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. GRAPHIQUES -->
+      <section role="tabpanel" id="panel-charts" aria-labelledby="tab-charts" hidden="until-found">
+        <div class="stack-lg">
+          <div class="row-between" style="flex-wrap: wrap;">
+            <div class="row-wrap" role="group" aria-label="Période d'analyse">
+              <button type="button" class="pill-btn" data-chart-range="7" aria-pressed="true">7 jours</button>
+              <button type="button" class="pill-btn" data-chart-range="14" aria-pressed="false">14 jours</button>
+              <button type="button" class="pill-btn" data-chart-range="30" aria-pressed="false">30 jours</button>
+            </div>
+            <div class="row-wrap" role="group" aria-label="Métrique Pomodoro">
+              <button type="button" class="pill-btn" data-chart-metric="sessions" aria-pressed="true">Séances</button>
+              <button type="button" class="pill-btn" data-chart-metric="minutes" aria-pressed="false">Minutes</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header no-border">
+              <div>
+                <h2 class="card-title">Progression combinée — Habitudes &amp; Pomodoro</h2>
+                <p id="main-chart-caption" class="card-desc">Sur les 7 derniers jours</p>
+              </div>
+              <div class="row-wrap text-xs">
+                <span class="row-center" style="gap: 0.35rem;">
+                  <span class="legend-dot" style="background: var(--chart-1);"></span>
+                  Habitudes validées
+                </span>
+                <span class="row-center" style="gap: 0.35rem;">
+                  <span class="legend-dot is-round" style="background: var(--chart-2);"></span>
+                  <span id="main-chart-legend-pomo">Séances Pomodoro</span>
+                </span>
+              </div>
+            </div>
+            <div id="main-chart-container" class="chart-wrap"></div>
+            <div class="stats-strip text-xs">
+              <div>
+                <div class="muted">Habitudes réalisées</div>
+                <div id="stat-total-habits" class="stat-value tabular-nums">0</div>
+              </div>
+              <div>
+                <div class="muted">Taux moyen</div>
+                <div id="stat-avg-rate" class="stat-value tabular-nums">0%</div>
+              </div>
+              <div>
+                <div class="muted">Total Pomodoros</div>
+                <div id="stat-total-pomo" class="stat-value tabular-nums">0</div>
+              </div>
+              <div>
+                <div class="muted">Temps concentré</div>
+                <div id="stat-total-focus" class="stat-value tabular-nums">0 h 00</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-12">
+            <div class="card col-7">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Assiduité par habitude</h2>
+                  <p class="card-desc">Taux de complétion et série actuelle sur la période sélectionnée.</p>
+                </div>
+              </div>
+              <div id="habit-rates-list" class="stack-md" style="padding-top: 0.9rem;"></div>
+            </div>
+
+            <div class="card col-5">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Répartition du focus</h2>
+                  <p class="card-desc">Minutes Pomodoro par catégorie d’activité.</p>
+                </div>
+              </div>
+              <div id="pomo-donut-container" class="donut-wrap"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header no-border">
+              <div>
+                <h2 class="card-title">Régularité sur 30 jours</h2>
+                <p class="card-desc">Intensité quotidienne combinant habitudes et Pomodoro. Cliquez sur un jour pour l’ouvrir.</p>
+              </div>
+              <div class="row-wrap text-xs muted">
+                <span>Moins</span>
+                <span class="heat-swatch" style="background: transparent;"></span>
+                <span class="heat-swatch" style="background: color-mix(in srgb, var(--chart-1) 28%, transparent);"></span>
+                <span class="heat-swatch" style="background: color-mix(in srgb, var(--chart-1) 55%, transparent);"></span>
+                <span class="heat-swatch" style="background: color-mix(in srgb, var(--chart-1) 80%, transparent);"></span>
+                <span class="heat-swatch" style="background: var(--chart-1);"></span>
+                <span>Plus</span>
+              </div>
+            </div>
+            <div id="heatmap-grid" class="heatmap-grid"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. CALENDRIER -->
+      <section role="tabpanel" id="panel-calendar" aria-labelledby="tab-calendar" hidden="until-found">
+        <div class="grid-12">
+          <div class="card col-7">
+            <div class="row-between" style="flex-wrap: wrap; padding-bottom: 0.75rem;">
+              <h2 id="cal-month-title" class="card-title capitalize">Décembre 2026</h2>
+              <div class="row-wrap">
+                <button type="button" id="cal-prev" class="btn btn-secondary btn-icon" aria-label="Mois précédent">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+                </button>
+                <button type="button" id="cal-today" class="btn btn-secondary btn-sm">Aujourd’hui</button>
+                <button type="button" id="cal-next" class="btn btn-secondary btn-icon" aria-label="Mois suivant">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="cal-weekdays">
+              <div>Lun</div><div>Mar</div><div>Mer</div><div>Jeu</div><div>Ven</div><div>Sam</div><div>Dim</div>
+            </div>
+            <div id="cal-grid" class="cal-grid"></div>
+
+            <div class="cal-legend">
+              <span class="row-center" style="gap: 0.35rem;"><span class="cal-dot" style="background: var(--chart-1);"></span>Habitudes</span>
+              <span class="row-center" style="gap: 0.35rem;"><span class="cal-dot" style="background: var(--chart-2);"></span>Pomodoro</span>
+              <span class="row-center" style="gap: 0.35rem;"><span class="cal-dot" style="background: var(--chart-4);"></span>Tâche / Événement</span>
+            </div>
+          </div>
+
+          <div class="card col-5 stack-md">
+            <div class="card-header">
+              <div>
+                <h3 id="day-panel-title" class="card-title capitalize">—</h3>
+                <p id="day-panel-subtitle" class="card-desc tabular-nums">—</p>
+              </div>
+              <button type="button" id="btn-day-add-event" class="btn btn-primary btn-sm">+ Tâche</button>
+            </div>
+
+            <div class="stack-sm">
+              <h4 class="section-subheading">Organisation &amp; tâches</h4>
+              <div id="day-events-list" class="list-divided"></div>
+            </div>
+
+            <div class="stack-sm divider-top">
+              <div class="row-between">
+                <h4 class="section-subheading">Habitudes ce jour-là</h4>
+                <span id="day-habits-ratio" class="text-xs muted tabular-nums">0/0</span>
+              </div>
+              <div id="day-habits-list" class="list-divided"></div>
+            </div>
+
+            <div class="stack-sm divider-top">
+              <div class="row-between">
+                <h4 class="section-subheading">Séances Pomodoro</h4>
+                <button type="button" id="btn-day-log-pomo" class="btn btn-ghost btn-sm">+ Ajouter</button>
+              </div>
+              <div id="day-pomo-list" class="stack-sm text-xs"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <span id="footer-storage-info">Données sauvegardées localement (localStorage + IndexedDB).</span>
+      <span id="footer-last-saved" class="tabular-nums">—</span>
+    </footer>
+  </div>
+
+  <!-- Habit Dialog -->
+  <dialog id="dialog-habit" class="app-dialog" closedby="any" aria-labelledby="dialog-habit-title">
+    <form id="form-habit" method="dialog" class="dialog-body">
+      <div class="dialog-header">
+        <h2 id="dialog-habit-title" class="dialog-title">Nouvelle habitude</h2>
+        <button type="submit" value="cancel" formnovalidate class="btn btn-ghost btn-icon" aria-label="Fermer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+        </button>
+      </div>
+      <input type="hidden" id="habit-id" />
+      <div class="stack-sm">
+        <div>
+          <label for="habit-name" class="field-label">Nom de l’habitude</label>
+          <input id="habit-name" type="text" required maxlength="60" class="input-field" placeholder="Ex. Lecture 20 minutes" autofocus />
+        </div>
+        <div class="form-grid-2">
+          <div>
+            <label for="habit-category" class="field-label">Catégorie</label>
+            <select id="habit-category" class="input-field">
+              <option value="Concentration">Concentration</option>
+              <option value="Santé">Santé</option>
+              <option value="Apprentissage">Apprentissage</option>
+              <option value="Bien-être">Bien-être</option>
+              <option value="Organisation">Organisation</option>
+            </select>
+          </div>
+          <div>
+            <label for="habit-goal" class="field-label">Objectif / semaine</label>
+            <select id="habit-goal" class="input-field">
+              <option value="7">7 jours / 7</option>
+              <option value="6">6 jours / 7</option>
+              <option value="5">5 jours / 7</option>
+              <option value="4">4 jours / 7</option>
+              <option value="3">3 jours / 7</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div>
+            <label for="habit-time" class="field-label">Moment suggéré</label>
+            <input id="habit-time" type="time" class="input-field" />
+          </div>
+          <div>
+            <span class="field-label">Couleur de série</span>
+            <div id="habit-color-picker" class="color-picker" role="radiogroup" aria-label="Couleur de l'habitude"></div>
+          </div>
+        </div>
+      </div>
+      <div class="dialog-footer">
+        <button type="button" id="btn-habit-delete" class="btn btn-danger btn-sm" hidden>Supprimer</button>
+        <div class="row-wrap" style="margin-left: auto;">
+          <button type="submit" value="cancel" formnovalidate class="btn btn-secondary">Annuler</button>
+          <button type="submit" value="save" class="btn btn-primary">Enregistrer</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Calendar Event / Task Dialog -->
+  <dialog id="dialog-event" class="app-dialog" closedby="any" aria-labelledby="dialog-event-title">
+    <form id="form-event" method="dialog" class="dialog-body">
+      <div class="dialog-header">
+        <h2 id="dialog-event-title" class="dialog-title">Nouvelle tâche</h2>
+        <button type="submit" value="cancel" formnovalidate class="btn btn-ghost btn-icon" aria-label="Fermer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+        </button>
+      </div>
+      <input type="hidden" id="event-id" />
+      <div class="stack-sm">
+        <div>
+          <label for="event-title" class="field-label">Titre</label>
+          <input id="event-title" type="text" required maxlength="80" class="input-field" placeholder="Ex. Préparer la réunion d'équipe" autofocus />
+        </div>
+        <div class="form-grid-2">
+          <div>
+            <label for="event-date" class="field-label">Date</label>
+            <input id="event-date" type="date" required class="input-field" />
+          </div>
+          <div>
+            <label for="event-time" class="field-label">Heure (optionnel)</label>
+            <input id="event-time" type="time" class="input-field" />
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div>
+            <label for="event-priority" class="field-label">Priorité</label>
+            <select id="event-priority" class="input-field">
+              <option value="normale">Normale</option>
+              <option value="haute">Haute</option>
+              <option value="basse">Basse</option>
+            </select>
+          </div>
+          <div>
+            <label for="event-habit" class="field-label">Habitude liée</label>
+            <select id="event-habit" class="input-field"></select>
+          </div>
+        </div>
+        <div>
+          <label for="event-note" class="field-label">Note</label>
+          <textarea id="event-note" maxlength="200" class="input-field" placeholder="Détails, lieu ou lien utile…"></textarea>
+        </div>
+      </div>
+      <div class="dialog-footer">
+        <button type="button" id="btn-event-delete" class="btn btn-danger btn-sm" hidden>Supprimer</button>
+        <div class="row-wrap" style="margin-left: auto;">
+          <button type="submit" value="cancel" formnovalidate class="btn btn-secondary">Annuler</button>
+          <button type="submit" value="save" class="btn btn-primary">Enregistrer</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Manual Pomodoro Log Dialog -->
+  <dialog id="dialog-pomo-log" class="app-dialog" closedby="any" aria-labelledby="dialog-pomo-log-title">
+    <form id="form-pomo-log" method="dialog" class="dialog-body">
+      <div class="dialog-header">
+        <h2 id="dialog-pomo-log-title" class="dialog-title">Enregistrer une séance Pomodoro</h2>
+        <button type="submit" value="cancel" formnovalidate class="btn btn-ghost btn-icon" aria-label="Fermer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+        </button>
+      </div>
+      <div class="stack-sm">
+        <div class="form-grid-2">
+          <div>
+            <label for="pomo-log-date" class="field-label">Date</label>
+            <input id="pomo-log-date" type="date" required class="input-field" />
+          </div>
+          <div>
+            <label for="pomo-log-duration" class="field-label">Durée (minutes)</label>
+            <input id="pomo-log-duration" type="number" min="1" max="180" step="1" value="25" required class="input-field tabular-nums" autofocus />
+          </div>
+        </div>
+        <div>
+          <label for="pomo-log-habit" class="field-label">Habitude associée</label>
+          <select id="pomo-log-habit" class="input-field"></select>
+        </div>
+        <div>
+          <label for="pomo-log-note" class="field-label">Description</label>
+          <input id="pomo-log-note" type="text" maxlength="80" class="input-field" placeholder="Ex. Session de travail profond" />
+        </div>
+      </div>
+      <div class="dialog-footer" style="justify-content: flex-end;">
+        <button type="submit" value="cancel" formnovalidate class="btn btn-secondary">Annuler</button>
+        <button type="submit" value="save" class="btn btn-primary">Ajouter</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Settings / Install / Backup / Cloud Sync Dialog -->
+  <dialog id="dialog-settings" class="app-dialog" closedby="any" aria-labelledby="dialog-settings-title">
+    <form id="form-settings" method="dialog" class="dialog-body">
+      <div class="dialog-header">
+        <h2 id="dialog-settings-title" class="dialog-title">Réglages &amp; données</h2>
+        <button type="submit" value="cancel" formnovalidate class="btn btn-ghost btn-icon" aria-label="Fermer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+        </button>
+      </div>
+
+      <!-- Appearance -->
+      <div class="stack-sm">
+        <h3 class="section-subheading">Apparence</h3>
+        <div class="row-wrap" role="group" aria-label="Thème d'affichage">
+          <button type="button" class="pill-btn" data-theme-pick="auto" aria-pressed="true">Automatique</button>
+          <button type="button" class="pill-btn" data-theme-pick="light" aria-pressed="false">Clair</button>
+          <button type="button" class="pill-btn" data-theme-pick="dark" aria-pressed="false">Sombre</button>
+        </div>
+      </div>
+
+      <!-- Pomodoro Durations -->
+      <div class="stack-sm divider-top">
+        <h3 class="section-subheading">Minuteur Pomodoro (minutes)</h3>
+        <div class="form-grid-3">
+          <div>
+            <label for="set-focus" class="field-label">Focus</label>
+            <input id="set-focus" type="number" min="1" max="90" required class="input-field tabular-nums" />
+          </div>
+          <div>
+            <label for="set-short" class="field-label">Pause courte</label>
+            <input id="set-short" type="number" min="1" max="30" required class="input-field tabular-nums" />
+          </div>
+          <div>
+            <label for="set-long" class="field-label">Pause longue</label>
+            <input id="set-long" type="number" min="5" max="60" required class="input-field tabular-nums" />
+          </div>
+        </div>
+        <label class="row-center text-xs" style="cursor: pointer; gap: 0.45rem; padding-top: 0.25rem;">
+          <input id="set-sound" type="checkbox" />
+          <span>Jouer un carillon discret à la fin d’une séance</span>
+        </label>
+      </div>
+
+      <!-- Install on Phone / Computer -->
+      <div class="stack-sm divider-top">
+        <h3 class="section-subheading">Installer sur téléphone &amp; ordinateur</h3>
+        <div class="info-box">
+          <strong>iPhone (Safari) :</strong> appuyez sur Partager → « Sur l’écran d’accueil ».<br />
+          <strong>Android (Chrome) :</strong> menu ⋮ → « Installer l’application ».<br />
+          <strong>Ordi (Chrome/Edge) :</strong> cliquez sur l’icône d’installation dans la barre d’adresse.
+        </div>
+      </div>
+
+      <!-- Local Backup & Import/Export -->
+      <div class="stack-sm divider-top">
+        <h3 class="section-subheading">Sauvegarde locale &amp; transfert</h3>
+        <p id="storage-health-text" class="text-xs muted">Toutes vos habitudes, séances Pomodoro et tâches sont sauvegardées sur cet appareil.</p>
+        <div class="row-wrap">
+          <button type="button" id="btn-export-json" class="btn btn-secondary btn-sm">Exporter JSON</button>
+          <button type="button" id="btn-import-trigger" class="btn btn-secondary btn-sm">Importer JSON</button>
+          <input type="file" id="input-import-file" accept=".json,application/json" hidden />
+          <button type="button" id="btn-reset-demo" class="btn btn-secondary btn-sm">Recharger la démo</button>
+          <button type="button" id="btn-clear-all" class="btn btn-danger btn-sm">Tout effacer</button>
+        </div>
+      </div>
+
+      <!-- Optional Firebase Cloud Sync -->
+      <div class="stack-sm divider-top">
+        <h3 class="section-subheading">Synchronisation Cloud optionnelle (Firebase)</h3>
+        <p class="text-xs muted">
+          Pour synchroniser automatiquement vos sessions en temps réel entre téléphone et ordinateur, collez votre configuration Web Firebase Firestore ci-dessous.
+        </p>
+        <div class="stack-sm">
+          <div>
+            <label for="fb-room" class="field-label">Identifiant de synchronisation (ex. mon-espace-cadence)</label>
+            <input id="fb-room" type="text" class="input-field" placeholder="Choisissez un identifiant unique" />
+          </div>
+          <div>
+            <label for="fb-config" class="field-label">Config JSON Firebase Web</label>
+            <textarea id="fb-config" class="input-field" style="font-family: var(--font-mono); font-size: 12px;" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}'></textarea>
+          </div>
+          <div class="row-wrap">
+            <button type="button" id="btn-fb-connect" class="btn btn-secondary btn-sm">Activer la synchro</button>
+            <button type="button" id="btn-fb-disconnect" class="btn btn-ghost btn-sm" hidden>Déconnecter</button>
+            <span id="fb-status-msg" class="text-xs muted"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="dialog-footer" style="justify-content: flex-end;">
+        <button type="submit" value="cancel" formnovalidate class="btn btn-secondary">Fermer</button>
+        <button type="submit" value="save" class="btn btn-primary">Enregistrer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Confirmation Dialog -->
+  <dialog id="dialog-confirm" class="app-dialog" aria-labelledby="dialog-confirm-title">
+    <form method="dialog" class="dialog-body">
+      <h2 id="dialog-confirm-title" class="dialog-title">Confirmer l’action</h2>
+      <p id="dialog-confirm-text" class="text-sm muted"></p>
+      <div class="dialog-footer" style="justify-content: flex-end;">
+        <button type="submit" value="cancel" class="btn btn-secondary" autofocus>Annuler</button>
+        <button type="submit" value="confirm" class="btn btn-danger">Confirmer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
